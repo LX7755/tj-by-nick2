@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מערכת ניהול ועסקאות</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #2c3e50;
+        }
+        .section {
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        /* עיצוב חלק עריכת האתר */
+        .edit-panel {
+            background: #eef2f7;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        input, select, button {
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button.delete-btn {
+            background-color: #e74c3c;
+        }
+        button.delete-btn:hover {
+            background-color: #c0392b;
+        }
+        #site-image {
+            max-width: 100%;
+            height: auto;
+            max-height: 300px;
+            display: block;
+            margin-top: 15px;
+            border-radius: 6px;
+        }
+        /* עיצוב טבלת עסקאות */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #34495e;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .BUY { color: #27ae60; font-weight: bold; }
+        .SELL { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="section">
+        <h1 id="site-title">האתר שלי</h1>
+        
+        <div class="edit-panel">
+            <h3>🛠️ פאנל עריכת האתר (יופיע רק לך)</h3>
+            <input type="text" id="title-input" placeholder="שנה את כותרת האתר...">
+            <input type="text" id="image-input" placeholder="הדבק קישור לתמונה חדשה (URL)...">
+            <button onclick="updateSiteSettings()">עדכן אתר</button>
+        </div>
+
+        <img id="site-image" src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800" alt="תמונת האתר">
+    </div>
+
+    <div class="section">
+        <h2>📈 יומן עסקאות (Trade Log)</h2>
+        
+        <div class="edit-panel">
+            <select id="trade-type">
+                <option value="BUY">קנייה (BUY)</option>
+                <option value="SELL">מכירה (SELL)</option>
+            </select>
+            <input type="text" id="trade-asset" placeholder="שם הנכס (למשל: BTC, AAPL)">
+            <input type="number" id="trade-price" placeholder="מחיר" step="any">
+            <input type="number" id="trade-amount" placeholder="כמות" step="any">
+            <button onclick="addTrade()">הוסף עסקה</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>סוג</th>
+                    <th>נכס</th>
+                    <th>מחיר</th>
+                    <th>כמות</th>
+                    <th>סה"כ שווי</th>
+                    <th>פעולות</th>
+                </tr>
+            </thead>
+            <tbody id="trades-table-body">
+                </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    // טעינת נתונים ראשונית מהדפדפן (אם קיימים)
+    document.addEventListener("DOMContentLoaded", () => {
+        // טעינת הגדרות אתר
+        const savedTitle = localStorage.getItem("siteTitle");
+        const savedImage = localStorage.getItem("siteImage");
+        if (savedTitle) document.getElementById("site-title").innerText = savedTitle;
+        if (savedImage) document.getElementById("site-image").src = savedImage;
+
+        // טעינת עסקאות
+        renderTrades();
+    });
+
+    // פונקציה לעדכון כותרת ותמונת האתר
+    function updateSiteSettings() {
+        const titleInput = document.getElementById("title-input").value;
+        const imageInput = document.getElementById("image-input").value;
+
+        if (titleInput) {
+            document.getElementById("site-title").innerText = titleInput;
+            localStorage.setItem("siteTitle", titleInput);
+        }
+        if (imageInput) {
+            document.getElementById("site-image").src = imageInput;
+            localStorage.setItem("siteImage", imageInput);
+        }
+        
+        // איפוס השדות
+        document.getElementById("title-input").value = "";
+        document.getElementById("image-input").value = "";
+    }
+
+    // פונקציה לקבלת העסקאות השמורות
+    function getTrades() {
+        const trades = localStorage.getItem("trades");
+        return trades ? JSON.parse(trades) : [];
+    }
+
+    // פונקציה להוספת עסקה חדשה
+    function addTrade() {
+        const type = document.getElementById("trade-type").value;
+        const asset = document.getElementById("trade-asset").value;
+        const price = parseFloat(document.getElementById("trade-price").value);
+        const amount = parseFloat(document.getElementById("trade-amount").value);
+
+        if (!asset || isNaN(price) || isNaN(amount)) {
+            alert("בבקשה למלא את כל שדות העסקה בצורה תקינה");
+            return;
+        }
+
+        const newTrade = {
+            id: Date.now(),
+            type,
+            asset,
+            price,
+            amount
+        };
+
+        const trades = getTrades();
+        trades.push(newTrade);
+        localStorage.setItem("trades", JSON.stringify(trades));
+
+        // איפוס טופס ועריכה מחדש של הטבלה
+        document.getElementById("trade-asset").value = "";
+        document.getElementById("trade-price").value = "";
+        document.getElementById("trade-amount").value = "";
+        
+        renderTrades();
+    }
+
+    // פונקציה למחיקת עסקה
+    function deleteTrade(id) {
+        let trades = getTrades();
+        trades = trades.filter(trade => trade.id !== id);
+        localStorage.setItem("trades", JSON.stringify(trades));
+        renderTrades();
+    }
+
+    // פונקציה להצגת העסקאות בטבלה
+    function renderTrades() {
+        const trades = getTrades();
+        const tbody = document.getElementById("trades-table-body");
+        tbody.innerHTML = "";
+
+        trades.forEach(trade => {
+            const total = (trade.price * trade.amount).toFixed(2);
+            const tr = document.createElement("tr");
+
+            tr.innerHTML = `
+                <td class="${trade.type}">${trade.type === 'BUY' ? 'קנייה 🟢' : 'מכירה 🔴'}</td>
+                <td>${trade.asset}</td>
+                <td>$${trade.price.toLocaleString()}</td>
+                <td>${trade.amount}</td>
+                <td>$${parseFloat(total).toLocaleString()}</td>
+                <td><button class="delete-btn" onclick="deleteTrade(${trade.id})">מחק</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+</script>
+
+</body>
+</html> 
